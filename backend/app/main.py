@@ -1,7 +1,7 @@
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from .auth import CurrentUser, get_current_user, require_teacher
-from .routers import concepts, courses, decks, quizzes, attempts
+from .routers import concepts, courses, decks, quizzes, attempts, analytics
 
 app = FastAPI(title="ClassPulse API")
 
@@ -19,6 +19,7 @@ app.include_router(concepts.router)
 app.include_router(quizzes.router)
 app.include_router(quizzes.router)
 app.include_router(attempts.router)
+app.include_router(analytics.router)
 
 @app.get("/health")
 def health():
