@@ -122,9 +122,9 @@ export default function TeacherDashboardPage() {
                   tick={{ fontSize: 12 }}
                 />
                 <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 12 }} />
-                <Tooltip
-                  formatter={(value: number) => [`${value}%`, "Mastery"]}
-                />
+		<Tooltip
+		  formatter={(value) => [`${value ?? 0}%`, "Mastery"]}
+		/>
                 <Bar dataKey="mastery_pct" radius={[8, 8, 0, 0]}>
                   {concepts.map((entry) => (
                     <Cell key={entry.concept_id} fill={getBarColor(entry.mastery_pct)} />
