@@ -1,3 +1,4 @@
+import TeacherCourses from '@/components/TeacherCourses';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import LogoutButton from '@/components/LogoutButton';
@@ -25,6 +26,7 @@ export default async function TeacherHome() {
         <p className="text-xl font-bold">Welcome, {profile?.full_name || user.email}</p>
         <p className="text-slate-600">Courses and the mastery dashboard are coming in the next weeks.</p>
       </div>
+     <TeacherCourses />
     </main>
   );
 }
