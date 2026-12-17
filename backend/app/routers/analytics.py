@@ -86,7 +86,7 @@ def _compute_mastery(admin, course_id: UUID) -> list[dict]:
     q_meta = {
         q["id"]: {
             "concept_id": q["concept_id"],
-            "max_score": 1.0 if q["kind"] == "mcq" else float((q.get("rubric") or {}).get("max_score") or 2),
+                        "max_score": 1.0,
         }
         for q in questions
     }
@@ -94,7 +94,7 @@ def _compute_mastery(admin, course_id: UUID) -> list[dict]:
     # Pull graded answers from attempt_answers (safe fallback if table is empty or missing)
     try:
         answers = (
-            admin.table("attempt_answers")
+            admin.table("answers")
             .select("question_id, score")
             .in_("question_id", list(q_meta.keys()))
             .execute()

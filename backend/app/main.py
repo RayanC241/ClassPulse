@@ -17,7 +17,6 @@ app.include_router(courses.router)
 app.include_router(decks.router)
 app.include_router(concepts.router)
 app.include_router(quizzes.router)
-app.include_router(quizzes.router)
 app.include_router(attempts.router)
 app.include_router(analytics.router)
 

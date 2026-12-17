@@ -1,5 +1,4 @@
-from uuid import UUID
-
+from uuid import UUID, uuid4
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
@@ -125,6 +124,12 @@ def get_published_quiz_for_student(
     quiz["questions"] = questions
     return quiz
 
+def _response_text(kind: str, sub) -> str:
+    if sub is None:
+        return ""
+    if kind == "mcq":
+        return "" if sub.selected_index is None else str(sub.selected_index)
+    return (sub.text_answer or "")[:2000]
 
 @router.post("/student/quizzes/{quiz_id}/submit")
 def submit_quiz_attempt(
@@ -145,6 +150,18 @@ def submit_quiz_attempt(
     )
     if not quizzes:
         raise HTTPException(status_code=404, detail="Published quiz not found")
+
+    already = (
+        admin.table("attempts")
+        .select("id")
+        .eq("quiz_id", str(quiz_id))
+        .eq("student_id", user.id)
+        .limit(1)
+        .execute()
+        .data
+    )
+    if already:
+        raise HTTPException(status_code=409, detail="You already submitted this quiz")
 
     questions = (
         admin.table("questions")
@@ -200,6 +217,32 @@ def submit_quiz_attempt(
                     **graded,
                 }
             )
+
+    pct = round((total_score / total_possible) * 100, 1) if total_possible else 0.0
+    attempt_id = str(uuid4())
+    try:
+        admin.table("attempts").insert(
+            {"id": attempt_id, "quiz_id": str(quiz_id), "student_id": user.id, "score": pct}
+        ).execute()
+        rows = []
+        for r in results:
+            frac = (r["score"] / r["max_score"]) if r.get("max_score") else 0.0
+            rows.append(
+                {
+                    "attempt_id": attempt_id,
+                    "question_id": r["question_id"],
+                    "response": _response_text(r["kind"], answer_map.get(r["question_id"])),
+                    "score": round(min(1.0, max(0.0, frac)), 3),
+                    "ai_feedback": r.get("feedback"),
+                    "confidence": r.get("confidence"),
+                    "needs_review": bool(r.get("needs_review")),
+                }
+            )
+        if rows:
+            admin.table("answers").insert(rows).execute()
+    except Exception:
+        admin.table("attempts").delete().eq("id", attempt_id).execute()
+        raise HTTPException(status_code=500, detail="Could not save your answers. Please try again.")
 
     return {
         "quiz_id": str(quiz_id),
