@@ -1,9 +1,13 @@
+import os
+
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from .auth import CurrentUser, get_current_user, require_teacher
 from .routers import concepts, courses, decks, quizzes, attempts, analytics
 
 app = FastAPI(title="ClassPulse API")
+
+origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:3000").split(",") if o.strip()]
 
 app.add_middleware(
     CORSMiddleware,
