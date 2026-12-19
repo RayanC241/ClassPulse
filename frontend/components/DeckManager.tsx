@@ -1,6 +1,8 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { apiJson } from '@/lib/api';
+import DeckActions from './DeckActions';
 
 type Deck = {
   id: string;
@@ -103,6 +105,18 @@ export default function DeckManager({ courseId }: { courseId: string }) {
     }
   }
 
+  async function view(id: string) {
+    setError('');
+    const tab = window.open('', '_blank');
+    try {
+      const { url } = await apiJson<{ url: string }>(`/decks/${id}/file`);
+      if (tab) tab.location.href = url;
+    } catch (e) {
+      tab?.close();
+      setError((e as Error).message);
+    }
+  }
+
   return (
     <div className="mt-6 flex flex-col gap-6">
       <div className="rounded-2xl border-2 border-violet-400 bg-white/80 p-6 shadow-[4px_4px_0_rgba(0,0,0,0.12)]">
@@ -130,7 +144,15 @@ export default function DeckManager({ courseId }: { courseId: string }) {
       </div>
 
       <div>
-        <h2 className="mb-3 text-xl font-bold">Slide decks</h2>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-xl font-bold">Slide decks</h2>
+          <Link href={`/courses/${courseId}/dashboard`} className="font-bold text-violet-600 underline">
+            Mastery dashboard →
+          </Link>
+          <Link href={`/courses/${courseId}/review`} className="font-bold text-pink-600 underline">
+            Review flagged answers →
+          </Link>
+        </div>
         {loading ? (
           <p className="text-slate-600">Loading...</p>
         ) : decks.length === 0 ? (
@@ -151,10 +173,14 @@ export default function DeckManager({ courseId }: { courseId: string }) {
                   <span className={`rounded-full px-3 py-1 text-sm font-bold ${STATUS[d.status].cls}`}>
                     {STATUS[d.status].label}
                   </span>
+<button onClick={() => view(d.id)} className="font-bold text-sky-600 underline">
+  View
+</button>
                   <button onClick={() => remove(d.id)} className="font-bold text-rose-600 underline">
                     Delete
                   </button>
                 </div>
+                <DeckActions deck={d} onChange={load} />
               </div>
             ))}
           </div>

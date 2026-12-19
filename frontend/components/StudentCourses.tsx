@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { apiJson, jsonHeaders } from '@/lib/api';
 
 type Course = { id: string; code: string; title: string };
@@ -77,7 +78,7 @@ export default function StudentCourses() {
             {courses.map((c) => (
               <div key={c.id} className="rounded-2xl border-2 border-sky-400 bg-white/80 p-5 shadow-[4px_4px_0_rgba(0,0,0,0.12)]">
                 <p className="text-sm font-bold text-sky-700">{c.code}</p>
-                <p className="text-xl font-extrabold">{c.title}</p>
+                <Link href={`/student/courses/${c.id}`} className="text-xl font-extrabold text-sky-700 underline">{c.title}</Link>
               </div>
             ))}
           </div>

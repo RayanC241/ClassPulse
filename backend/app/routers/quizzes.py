@@ -123,7 +123,9 @@ def update_question(
     if not q_rows:
         raise HTTPException(status_code=404, detail="Question not found")
     q = q_rows[0]
-    _owned_quiz(admin, UUID(q["quiz_id"]), user.id)
+    quiz = _owned_quiz(admin, UUID(q["quiz_id"]), user.id)
+    if quiz["status"] == "published":
+        raise HTTPException(status_code=409, detail="Unpublish the quiz before editing its questions")
 
     updates: dict = {}
     if body.prompt is not None:
@@ -168,7 +170,9 @@ def delete_question(question_id: UUID, user: CurrentUser = Depends(require_teach
     )
     if not q_rows:
         raise HTTPException(status_code=404, detail="Question not found")
-    _owned_quiz(admin, UUID(q_rows[0]["quiz_id"]), user.id)
+    quiz = _owned_quiz(admin, UUID(q_rows[0]["quiz_id"]), user.id)
+    if quiz["status"] == "published":
+        raise HTTPException(status_code=409, detail="Unpublish the quiz before deleting its questions")
 
     admin.table("questions").delete().eq("id", str(question_id)).execute()
     return Response(status_code=204)
@@ -183,6 +187,16 @@ def set_quiz_status(
     """Publish a draft quiz (or revert to draft)."""
     admin = get_admin_client()
     _owned_quiz(admin, quiz_id, user.id)
+
+    if body.status == "draft":
+        has_attempts = (
+            admin.table("attempts").select("id").eq("quiz_id", str(quiz_id)).limit(1).execute().data
+        )
+        if has_attempts:
+            raise HTTPException(
+                status_code=409,
+                detail="Students have already submitted this quiz, so it cannot go back to draft",
+            )
 
     if body.status == "published":
         count_rows = (

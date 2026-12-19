@@ -21,7 +21,10 @@ app.include_router(courses.router)
 app.include_router(decks.router)
 app.include_router(concepts.router)
 app.include_router(quizzes.router)
+from .routers import review, student_quizzes
 app.include_router(attempts.router)
+app.include_router(student_quizzes.router)
+app.include_router(review.router)
 app.include_router(analytics.router)
 
 @app.get("/health")

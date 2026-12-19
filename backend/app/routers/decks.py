@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
+from pydantic import BaseModel
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Response, UploadFile
 
@@ -18,7 +19,7 @@ from ..supabase_client import get_admin_client
 router = APIRouter(tags=["decks"])
 
 BUCKET = "slides"
-FIELDS = ["id", "course_id", "title", "status", "file_name", "slide_count", "empty_slides", "created_at"]
+FIELDS = ["id", "course_id", "title", "status", "file_name", "slide_count", "empty_slides", "created_at", "share_with_students"]
 SELECT = ", ".join(FIELDS)
 CONTENT_TYPES = {
     "pdf": "application/pdf",
@@ -219,3 +220,44 @@ def trigger_quiz_generation(
 
     background_tasks.add_task(run_quiz_generation, str(deck_id))
     return {"id": str(deck_id), "status": "processing"}
+
+@router.get("/decks/{deck_id}/file")
+def deck_file_url(deck_id: UUID, user: CurrentUser = Depends(require_teacher)):
+    admin = get_admin_client()
+    rows = (
+        admin.table("decks")
+        .select("id, course_id, file_path")
+        .eq("id", str(deck_id))
+        .limit(1)
+        .execute()
+        .data
+    )
+    if not rows:
+        raise HTTPException(status_code=404, detail="Deck not found")
+    _owned_course(admin, UUID(rows[0]["course_id"]), user.id)
+
+    path = rows[0].get("file_path")
+    if not path:
+        raise HTTPException(status_code=404, detail="This deck has no stored file")
+    try:
+        res = admin.storage.from_(BUCKET).create_signed_url(path, 300)
+    except Exception:
+        raise HTTPException(status_code=502, detail="Could not create a link to the file")
+    url = res.get("signedURL") or res.get("signedUrl") or res.get("signed_url")
+    if not url:
+        raise HTTPException(status_code=502, detail="Could not create a link to the file")
+    return {"url": url}
+
+class SharingBody(BaseModel):
+    share: bool
+
+
+@router.patch("/decks/{deck_id}/sharing")
+def set_sharing(deck_id: UUID, body: SharingBody, user: CurrentUser = Depends(require_teacher)):
+    admin = get_admin_client()
+    rows = admin.table("decks").select("id, course_id").eq("id", str(deck_id)).limit(1).execute().data
+    if not rows:
+        raise HTTPException(status_code=404, detail="Deck not found")
+    _owned_course(admin, UUID(rows[0]["course_id"]), user.id)
+    admin.table("decks").update({"share_with_students": body.share}).eq("id", str(deck_id)).execute()
+    return {"share_with_students": body.share}
