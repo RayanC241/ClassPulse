@@ -149,6 +149,22 @@ def get_published_quiz_for_student(
     quiz["questions"] = questions
     return quiz
 
+def _mcq_feedback(q: dict, is_correct: bool, chosen) -> str:
+    options = q.get("options") or []
+    idx = q.get("correct_index")
+    right = options[idx] if isinstance(idx, int) and 0 <= idx < len(options) else None
+    expl = (q.get("explanation") or "").strip()
+    if is_correct:
+        head = "Correct!"
+    elif chosen is None:
+        head = "No answer selected."
+    else:
+        head = "Incorrect."
+    if not is_correct and right:
+        head += f" The correct answer is: {right}."
+    return f"{head} {expl}".strip()
+
+
 def _response_text(kind: str, sub) -> str:
     if sub is None:
         return ""
@@ -191,7 +207,7 @@ def submit_quiz_attempt(
 
     questions = (
         admin.table("questions")
-        .select("id, kind, prompt, options, correct_index, rubric, position")
+        .select("id, kind, prompt, options, correct_index, rubric, position, explanation")
         .eq("quiz_id", str(quiz_id))
         .order("position")
         .execute()
@@ -226,7 +242,7 @@ def submit_quiz_attempt(
                     "correct_index": q["correct_index"],
                     "confidence": 1.0,
                     "needs_review": False,
-                    "feedback": "Correct!" if is_correct else "Incorrect.",
+                    "feedback": _mcq_feedback(q, is_correct, chosen),
                 }
             )
         else:

@@ -17,6 +17,7 @@ class GeneratedQuestion(BaseModel):
     options: list[str] | None = None
     correct_index: int | None = None
     rubric: dict | None = None  # e.g. {"expected_points": [...], "max_score": 2}
+    explanation: str | None = None
 
 
 class GeneratedQuiz(BaseModel):
@@ -51,6 +52,7 @@ Create exactly 4 questions for this quiz set:
 
 Rules:
 - Every question MUST be answerable strictly from the slides above.
+- Give every question a brief "explanation" (1 to 2 sentences). For MCQs, say why the correct option is right and which misconception makes the most tempting wrong option wrong. For the short-answer question, give a one-sentence model answer.
 - Every "concept_name" MUST exactly match one of the concept names listed above.
 
 Return strictly valid JSON:
@@ -63,7 +65,8 @@ Return strictly valid JSON:
       "prompt": "...",
       "options": ["opt A", "opt B", "opt C", "opt D"],
       "correct_index": 0,
-      "rubric": null
+      "rubric": null,
+      "explanation": "1-2 sentences"
     }
   ]
 }
@@ -164,6 +167,7 @@ def generate_and_validate_quiz(
                         "options": q.options if q.kind == "mcq" else None,
                         "correct_index": q.correct_index if q.kind == "mcq" else None,
                         "rubric": q.rubric if q.kind == "short" else None,
+                        "explanation": (q.explanation or "").strip() or None,
                     }
                 )
             else:

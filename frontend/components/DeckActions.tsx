@@ -90,6 +90,11 @@ export default function DeckActions({ deck, onChange }: { deck: DeckInfo; onChan
                 <Link href={`/quizzes/${q.id}/review`} className="font-bold text-sky-600 underline">
                   Review
                 </Link>
+                {q.status === 'published' && (
+                  <Link href={`/quizzes/${q.id}/submissions`} className="font-bold text-pink-600 underline">
+                    Results
+                  </Link>
+                )}
               </div>
             </li>
           ))}
